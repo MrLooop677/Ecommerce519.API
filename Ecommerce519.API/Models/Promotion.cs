@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
-namespace EcommerceMvc.Models
+namespace Ecommerce519.API.Models
 {
     public class Promotion
     {
@@ -8,12 +8,15 @@ namespace EcommerceMvc.Models
         public int ProductId { get; set; }
         [ValidateNever]
         public Product Product { get; set; }
+
         //public string ApplicationUserId { get; set; }
         //public ApplicationUser ApplicationUser { get; set; }
+
+        public DateTime PublishAt { get; set; } = DateTime.UtcNow;
         public DateTime ValidTo { get; set; }
-        public DateTime PublishAt { get; set; } = DateTime.Now;
         public bool IsValid { get; set; } = true;
-        public String Code { get; set; }
+
+        public string Code { get; set; }
         public decimal Discount { get; set; }
     }
 }

@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using System.Drawing;
 
-namespace EcommerceMvc.Models
+namespace Ecommerce519.API.Models
 {
     [PrimaryKey(nameof(ProductId), nameof(Img))]
     public class ProductSubImg
