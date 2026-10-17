@@ -29,6 +29,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(option =>
 
 
 builder.Services.AddScoped<IRepository<Brand>, Repository<Brand>>();
+builder.Services.AddScoped<IRepository<Category>, Repository<Category>>();
 builder.Services.AddScoped<IRepository<Ecommerce519.API.Models.Product>, Repository<Ecommerce519.API.Models.Product>>();
 builder.Services.AddScoped<IRepository<ProductSubImage>, Repository<ProductSubImage>>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();

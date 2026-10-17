@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Ecommerce519.API.Areas.Identity
+namespace Ecommerce519.API.Areas.Identity.Controllers
 {
     [Route("[Area]/[controller]")]
     [ApiController]
