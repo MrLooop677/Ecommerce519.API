@@ -67,14 +67,14 @@ namespace Ecommerce519.API.Repositories
 
         public async Task CommitAsync(CancellationToken cancellationToken = default)
         {
-            try
-            {
+            //try
+            //{
                 await _context.SaveChangesAsync(cancellationToken);
-            }
-            catch(Exception ex)
-            {
-                Console.WriteLine($"Error: {ex.Message}");
-            }
+            //}
+            //catch(Exception ex)
+            //{
+            //    Console.WriteLine($"Error: {ex.Message}");
+            //}
         }
     }
 }
