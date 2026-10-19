@@ -19,6 +19,7 @@ namespace Ecommerce519.API.Areas.Admin.Controllers
 
 
         [HttpGet("GetAllCategories")]
+        //[Authorize(Roles = $"{SD.SUPER_ADMIN_ROLE},{SD.ADMIN_ROLE}")]
         public async Task<IActionResult> GetAllCategories(CancellationToken cancellationToken)
         {
             var Categories = await _categoryRepository.GetAsync(tracked: false, cancellationToken: cancellationToken);
@@ -26,6 +27,8 @@ namespace Ecommerce519.API.Areas.Admin.Controllers
         }
 
         [HttpPost("Create")]
+        //[Authorize(Roles = $"{SD.SUPER_ADMIN_ROLE},{SD.ADMIN_ROLE}")]
+
         public async Task<IActionResult> Create(CreateCategoryRequest request, CancellationToken cancellationToken)
         {
             var category = new Category
@@ -38,20 +41,21 @@ namespace Ecommerce519.API.Areas.Admin.Controllers
             await _categoryRepository.CommitAsync(cancellationToken);
             return StatusCode(StatusCodes.Status201Created, new {
                 msg= "Category created successfully",
+                category = category
             });
         }
 
-        //[HttpGet("GetCategory")]
+        [HttpGet("GetCategory/{id}")]
         //[Authorize(Roles = $"{SD.SUPER_ADMIN_ROLE},{SD.ADMIN_ROLE}")]
-        //public async Task<IActionResult> GetCategory(int id, CancellationToken cancellationToken)
-        //{
-        //    var selectedCategory = await _categoryRepository.GetOneAsync(c => c.Id == id, cancellationToken: cancellationToken);
-        //    if (selectedCategory == null)
-        //    {
-        //        return NotFound("category not found");
-        //    }
+        public async Task<IActionResult> GetCategory(int id, CancellationToken cancellationToken)
+        {
+            var selectedCategory = await _categoryRepository.GetOneAsync(c => c.Id == id, cancellationToken: cancellationToken);
+            if (selectedCategory == null)
+            {
+                return NotFound("category not found");
+            }
 
-        //    return Ok(new { msg = "Category found", category = selectedCategory });
-        //}
+            return Ok(new { msg = "Category found", category = selectedCategory });
+        }
     }
 }
