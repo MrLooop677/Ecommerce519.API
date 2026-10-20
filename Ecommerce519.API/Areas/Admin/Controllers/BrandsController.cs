@@ -35,8 +35,10 @@ namespace Ecommerce519.API.Areas.Admin.Controllers
             }).AsEnumerable());
         }
 
-        [HttpPost]
-        public async Task<IActionResult> Create(CreateBrandRequest brandRequest, CancellationToken cancellationToken)
+        [HttpPost("create")]
+        [Authorize(Roles = $"{SD.SUPER_ADMIN_ROLE},{SD.ADMIN_ROLE}")]
+
+        public async Task<IActionResult> Create([FromForm]  CreateBrandRequest brandRequest, CancellationToken cancellationToken)
         {
 
             //using mapster to mapping between createBrandVM and brand
@@ -65,7 +67,7 @@ namespace Ecommerce519.API.Areas.Admin.Controllers
         public async Task<IActionResult> GetOne(int id, CancellationToken cancellationToken)
         {
             //var selectedbrand = _context.Brands.FirstOrDefault(c => c.ID == id);
-            var selectedbrand = await _brandRepository.GetOneAsync(c => c.Id == id, cancellationToken: cancellationToken);
+            var selectedbrand = await _brandRepository.GetOneAsync(c => c.Id == id, cancellationToken: cancellationToken,tracked:false);
 
             if (selectedbrand == null)
             {
@@ -83,6 +85,74 @@ namespace Ecommerce519.API.Areas.Admin.Controllers
             //using mapster to mapping between selectedbrand and updateBrandVM
             var updatedBrandVM = selectedbrand.Adapt<UpdateBrandRequest>();
             return Ok(updatedBrandVM);
+
+        }
+
+        [HttpPut("Edit/{id}")]
+        [Authorize(Roles = $"{SD.SUPER_ADMIN_ROLE},{SD.ADMIN_ROLE}")]
+        public async Task<IActionResult> Edit(int id, [FromForm]  UpdateBrandRequest updateBrandRequest, CancellationToken cancellationToken)
+        {
+           
+            //var selectedbrand = _context.Brands.AsNoTracking().FirstOrDefault(c => c.ID == updateBrandVM.Id);
+            var selectedbrand = await _brandRepository.GetOneAsync(c => c.Id == id, tracked: false, cancellationToken: cancellationToken);
+            if (selectedbrand is null)
+                return NotFound();
+            //Brand brand = new()
+            //{
+            //    ID = updateBrandVM.Id, 
+            //    Name = updateBrandVM.Name,
+            //    Status = updateBrandVM.Status,
+            //    Description = updateBrandVM.Description,
+            //    Img=selectedbrand.Img
+            //};
+            //using mapster to mapping between updateBrandVM and brand
+            Brand brand = updateBrandRequest.Adapt<Brand>();
+            brand.Id = id;
+            if (updateBrandRequest.NewImg is not null)
+            {
+                if (updateBrandRequest.NewImg is not null && updateBrandRequest.NewImg.Length > 0)
+                {
+                    //create and set img
+                    var fileName = Guid.NewGuid().ToString() + Path.GetExtension(updateBrandRequest.NewImg.FileName);
+                    var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot\\images", fileName);
+                    using (var stream = System.IO.File.Create(filePath))
+                    {
+                      await  updateBrandRequest.NewImg.CopyToAsync(stream);
+                    }
+
+                    //Remove old img from wwwroot
+                    var oldPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot\\images", selectedbrand.Img);
+                    if (System.IO.File.Exists(oldPath))
+                        System.IO.File.Delete(oldPath);
+
+                    //Save New Img
+                    brand.Img = fileName;
+                }
+            }
+
+
+            
+            _brandRepository.Update(brand);
+            await _brandRepository.CommitAsync(cancellationToken);
+
+            return NoContent();
+        }
+        [HttpDelete("delete/{id}")]
+        [Authorize(Roles = $"{SD.SUPER_ADMIN_ROLE},{SD.ADMIN_ROLE}")]
+
+        public async Task<IActionResult> Delete(int id)
+        {
+            //var deletedItem = _context.Brands.FirstOrDefault(c => c.ID == id);
+            var deletedItem = await _brandRepository.GetOneAsync(c => c.Id == id);
+            if (deletedItem == null)
+            {
+                return NotFound();
+            }
+            //_context.Brands.Remove(deletedItem);
+            _brandRepository.Delete(deletedItem);
+            //_context.SaveChanges();
+            await _brandRepository.CommitAsync();
+            return NoContent();
 
         }
 
