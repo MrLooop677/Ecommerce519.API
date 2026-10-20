@@ -62,6 +62,7 @@ StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"];
 var app = builder.Build();
 var scope = app.Services.CreateScope();
 var service = scope.ServiceProvider.GetService<IDBInitializer>();
+app.UseStaticFiles();
 service!.Initialize();
 
 // Configure the HTTP request pipeline.
