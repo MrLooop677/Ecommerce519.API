@@ -2,6 +2,10 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 
 namespace Ecommerce519.API.Areas.Identity.Controllers
 {
@@ -112,6 +116,29 @@ namespace Ecommerce519.API.Areas.Identity.Controllers
 
             var result = await _signInManager.PasswordSignInAsync(user, loginRequest.Password, loginRequest.RememberMe, lockoutOnFailure: true);
 
+            //Generate JWT Token Here and Return it to the Client
+           
+            var userRoles =  await  _userManager.GetRolesAsync(user);
+            var claims = new[]
+            {
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                new Claim(JwtRegisteredClaimNames.Email, user.Email! ),
+                new Claim(JwtRegisteredClaimNames.NameId, user.Id),
+                new Claim(JwtRegisteredClaimNames.Sub, user.UserName!),
+                new Claim(JwtRegisteredClaimNames.Typ, String.Join(",", userRoles)),
+            };
+
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("4BB86D85AE74ABD1D96DB199A2D894BB86D85AE74ABD1D96DB199A2D89"));
+            var signIngCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+            var token = new JwtSecurityToken(
+                    issuer: "https://localhost:7263",
+                    audience: "https://localhost:7263",
+                    claims:claims,
+                    expires: DateTime.UtcNow.AddDays(1),
+                    signingCredentials: signIngCredentials
+
+                );
             if (!result.Succeeded)
             {
                 if (result.IsLockedOut)
@@ -135,7 +162,11 @@ namespace Ecommerce519.API.Areas.Identity.Controllers
 
             }
 
-            return Ok();
+            return Ok(new
+            {
+                token = new JwtSecurityTokenHandler().WriteToken(token),
+                validateTo = token.ValidTo,
+            });
         }
 
         [HttpPost("ResendEmailConfirmation")]
