@@ -1,0 +1,58 @@
+﻿using Mapster;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Ecommerce519.API.Areas.Admin.Controllers
+{
+    [Area("Admin")]
+    [Route("api/[area]/[controller]")]
+    [ApiController]
+    public class UserController : ControllerBase
+    {
+        private UserManager<ApplicationUser> _userManager;
+
+        public UserController(UserManager<ApplicationUser> userManager)
+        {
+            _userManager = userManager;
+        }
+
+        [HttpGet]
+        public IActionResult GetAll()
+        {
+
+            return Ok(_userManager.Users.Adapt<IEnumerable<UserResponse>>());
+        }
+
+        [HttpPut("LockUnLock/{id}")]
+        public async Task<IActionResult> LockUnLock(string id)
+        {
+            var user = await _userManager.FindByIdAsync(id);
+
+            if (user == null)
+                return NotFound();
+
+            if (_userManager.IsInRoleAsync(user, SD.SUPER_ADMIN_ROLE).GetAwaiter().GetResult())
+            {
+                return BadRequest(new ErrorModelResponse
+                {
+                    Code = "You can not lock/unlock for this user",
+                    Description = $"You can not lock/unlock {user.FirstName} {user.LastName}"
+                });
+            }
+            user.LockoutEnabled = !user.LockoutEnabled;
+            if (user.LockoutEnabled)
+                user.LockoutEnd = DateTime.Now.AddDays(30);
+            else
+                user.LockoutEnd = null;
+            await _userManager.UpdateAsync(user);
+
+            return Ok(new
+            {
+                message = $"Update Status {user.FirstName} {user.LastName}"
+            });
+
+        }
+
+    }
+}
