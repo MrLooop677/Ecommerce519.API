@@ -114,6 +114,7 @@ namespace Ecommerce519.API.Areas.Identity.Controllers
                 });
             }
 
+
             var result = await _signInManager.PasswordSignInAsync(user, loginRequest.Password, loginRequest.RememberMe, lockoutOnFailure: true);
 
             //Generate JWT Token Here and Return it to the Client
@@ -125,9 +126,9 @@ namespace Ecommerce519.API.Areas.Identity.Controllers
                 new Claim(JwtRegisteredClaimNames.Email, user.Email! ),
                 new Claim(JwtRegisteredClaimNames.NameId, user.Id),
                 new Claim(JwtRegisteredClaimNames.Sub, user.UserName!),
-                new Claim(JwtRegisteredClaimNames.Typ, String.Join(",", userRoles)),
+                new Claim(ClaimTypes.Role, String.Join(",", userRoles)),
             };
-
+           
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("4BB86D85AE74ABD1D96DB199A2D894BB86D85AE74ABD1D96DB199A2D89"));
             var signIngCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
