@@ -12,6 +12,7 @@ using Stripe;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text;
+using Ecommerce519.API.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 
@@ -30,7 +31,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(option =>
     option.UseSqlServer(connectionString);
 });
 
-
+builder.Services.AddScoped<IProductService, Ecommerce519.API.Services.ProductService>();
 builder.Services.AddScoped<IRepository<Brand>, Repository<Brand>>();
 builder.Services.AddScoped<IRepository<Category>, Repository<Category>>();
 builder.Services.AddScoped<IRepository<Ecommerce519.API.Models.Product>, Repository<Ecommerce519.API.Models.Product>>();

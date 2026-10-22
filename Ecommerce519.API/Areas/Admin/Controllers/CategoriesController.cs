@@ -30,7 +30,7 @@ namespace Ecommerce519.API.Areas.Admin.Controllers
         }
 
         [HttpPost("Create")]
-        //[Authorize(Roles = $"{SD.SUPER_ADMIN_ROLE},{SD.ADMIN_ROLE}")]
+        [Authorize(Roles = $"{SD.SUPER_ADMIN_ROLE},{SD.ADMIN_ROLE}")]
 
         public async Task<IActionResult> Create(CreateCategoryRequest request, CancellationToken cancellationToken)
         {
