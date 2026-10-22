@@ -1,19 +1,17 @@
 using ECommerce.Configurations;
-using Ecommerce519.API.DataAccess;
-using Ecommerce519.API.Services;
-using Ecommerce519.API.Utitlies;
 using Ecommerce519.API.Utitlies.DBInitilizer;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Stripe;
+using System.Globalization;
 using System.Security.Claims;
 using System.Text;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 var builder = WebApplication.CreateBuilder(args);
 
 
@@ -28,7 +26,7 @@ var connectionString =
       + "'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(option =>
 {
-    
+
     option.UseSqlServer(connectionString);
 });
 
@@ -42,7 +40,7 @@ builder.Services.AddScoped<IProductColorRepository, ProductColorRepository>();
 builder.Services.AddScoped<IRepository<ApplicationUserOTP>, Repository<ApplicationUserOTP>>();
 builder.Services.AddScoped<IRepository<Cart>, Repository<Cart>>();
 builder.Services.AddScoped<IRepository<Promotion>, Repository<Promotion>>();
-builder.Services.AddIdentity<ApplicationUser, IdentityRole>(option => 
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(option =>
 {
     option.User.RequireUniqueEmail = true;
     option.Password.RequiredLength = 8;
@@ -54,7 +52,26 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(option =>
 
 builder.Services.AddTransient<ITokenService, Ecommerce519.API.Services.TokenService>();
 
+// Add localization
+builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
+const string defaultCulture = "en";
 
+var supportedCultures = new[]
+{
+            new CultureInfo(defaultCulture),
+            new CultureInfo("ar"),
+            new CultureInfo("fr"),
+};
+
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    options.DefaultRequestCulture = new RequestCulture(defaultCulture);
+    options.SupportedCultures = supportedCultures;
+    options.SupportedUICultures = supportedCultures;
+});
+
+
+// Configure the application cookie settings
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -74,7 +91,8 @@ builder.Services.AddAuthentication(option =>
 {
     option.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
 }).
-AddJwtBearer(config => {
+AddJwtBearer(config =>
+{
     config.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateAudience = true,
@@ -126,7 +144,7 @@ service!.Initialize();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi(); 
     app.MapScalarApiReference();
 }
 
@@ -134,6 +152,7 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRequestLocalization(app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>().Value);
 
 app.MapControllers();
 

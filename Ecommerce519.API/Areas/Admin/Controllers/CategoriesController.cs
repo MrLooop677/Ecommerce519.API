@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace Ecommerce519.API.Areas.Admin.Controllers
 {
@@ -12,9 +13,11 @@ namespace Ecommerce519.API.Areas.Admin.Controllers
     public class CategoriesController : ControllerBase
     {
         private readonly IRepository<Category> _categoryRepository;
-        public CategoriesController(IRepository<Category> categoryRepository)
+        private readonly IStringLocalizer<LocalizationController> _localizer;
+        public CategoriesController(IRepository<Category> categoryRepository,IStringLocalizer<LocalizationController> localizer)
         {
             _categoryRepository = categoryRepository;
+            _localizer = localizer;
         }
 
 
@@ -27,7 +30,7 @@ namespace Ecommerce519.API.Areas.Admin.Controllers
         }
 
         [HttpPost("Create")]
-        [Authorize(Roles = $"{SD.SUPER_ADMIN_ROLE},{SD.ADMIN_ROLE}")]
+        //[Authorize(Roles = $"{SD.SUPER_ADMIN_ROLE},{SD.ADMIN_ROLE}")]
 
         public async Task<IActionResult> Create(CreateCategoryRequest request, CancellationToken cancellationToken)
         {
@@ -40,7 +43,7 @@ namespace Ecommerce519.API.Areas.Admin.Controllers
             await _categoryRepository.AddAsync(category, cancellationToken);
             await _categoryRepository.CommitAsync(cancellationToken);
             return StatusCode(StatusCodes.Status201Created, new {
-                msg= "Category created successfully",
+                msg= _localizer["AddCategory"].Value,
                 category = category
             });
         }
