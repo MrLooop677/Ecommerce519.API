@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Ecommerce519.API.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -18,13 +20,15 @@ namespace Ecommerce519.API.Areas.Identity.Controllers
         private readonly IEmailSender _emailSender;
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly IRepository<ApplicationUserOTP> _applicationUserOTPRepository;
+        private readonly ITokenService _tokenService;
 
-        public AccountController(UserManager<ApplicationUser> userManager, IEmailSender emailSender, SignInManager<ApplicationUser> signInManager, IRepository<ApplicationUserOTP> applicationUserOTPRepository)
+        public AccountController(UserManager<ApplicationUser> userManager, IEmailSender emailSender, SignInManager<ApplicationUser> signInManager, IRepository<ApplicationUserOTP> applicationUserOTPRepository, ITokenService tokenService)
         {
             _userManager = userManager;
             _emailSender = emailSender;
             _signInManager = signInManager;
             _applicationUserOTPRepository = applicationUserOTPRepository;
+            _tokenService = tokenService;
         }
         [HttpPost("Register")]
         //[Route("Register")]
@@ -120,26 +124,7 @@ namespace Ecommerce519.API.Areas.Identity.Controllers
             //Generate JWT Token Here and Return it to the Client
            
             var userRoles =  await  _userManager.GetRolesAsync(user);
-            var claims = new[]
-            {
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-                new Claim(JwtRegisteredClaimNames.Email, user.Email! ),
-                new Claim(JwtRegisteredClaimNames.NameId, user.Id),
-                new Claim(JwtRegisteredClaimNames.Sub, user.UserName!),
-                new Claim(ClaimTypes.Role, String.Join(",", userRoles)),
-            };
-           
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("4BB86D85AE74ABD1D96DB199A2D894BB86D85AE74ABD1D96DB199A2D89"));
-            var signIngCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-            var token = new JwtSecurityToken(
-                    issuer: "https://localhost:7263",
-                    audience: "https://localhost:7263",
-                    claims:claims,
-                    expires: DateTime.UtcNow.AddDays(1),
-                    signingCredentials: signIngCredentials
-
-                );
             if (!result.Succeeded)
             {
                 if (result.IsLockedOut)
@@ -162,14 +147,103 @@ namespace Ecommerce519.API.Areas.Identity.Controllers
                     });
 
             }
+            var claims = new[]
+{
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                new Claim(ClaimTypes.Email, user.Email! ),
+                new Claim(ClaimTypes.NameIdentifier, user.Id),
+                new Claim(ClaimTypes.Name, user.UserName!),
+                new Claim(ClaimTypes.Role, String.Join(",", userRoles)),
+                new Claim("TokenVersion", user.TokenVersion.ToString())
+            };
 
+            var accessToken = _tokenService.GenerateAccessToken(claims);
+            var refreshToken = _tokenService.GenerateRefreshToken();
+            //set refresh token in user table
+            user.RefreshToken = refreshToken;
+            user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(7);
+            await _userManager.UpdateAsync(user);
             return Ok(new
             {
-                token = new JwtSecurityTokenHandler().WriteToken(token),
-                validateTo = token.ValidTo,
+                accessToken ,
+                ValidTo ="30min",
+                refreshToken,
+                refreshTokenExpiration="7 day"
             });
         }
 
+
+        [HttpPost]
+        [Route("refresh")]
+        public async Task<IActionResult> Refresh(RefreshTokenRequest tokenApiRequest)
+        {
+            if (tokenApiRequest is null || tokenApiRequest.AccessToken is null || tokenApiRequest.RefreshToken is null)
+                return BadRequest("Invalid client request");
+
+            string accessToken = tokenApiRequest.AccessToken;
+            string refreshToken = tokenApiRequest.RefreshToken;
+
+            // استخراج الـ Principal من الـ Access Token القديم
+            var principal = _tokenService.GetPrincipalFromExpiredToken(accessToken);
+            if (principal == null)
+                return BadRequest("Invalid Access Token");
+
+            var username = principal.Identity?.Name;
+            var user = _userManager.Users.FirstOrDefault(u => u.UserName == username);
+
+            if (user is null || user.RefreshToken != refreshToken || user.RefreshTokenExpiryTime <= DateTime.Now)
+                return BadRequest("Invalid client request");
+
+            // 1. زيادة الـ TokenVersion في الداتا بيز لبطِل أي توكن قديم
+            user.TokenVersion += 1;
+
+            // 2. جلب الأدوار المحدثة للمستخدم
+            var userRoles = await _userManager.GetRolesAsync(user);
+
+            // 3. بناء الـ Claims الجديدة بالـ TokenVersion المحدث (user.TokenVersion)
+            var claims = new List<Claim>
+    {
+        new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+        new Claim(ClaimTypes.Email, user.Email!),
+        new Claim(ClaimTypes.NameIdentifier, user.Id),
+        new Claim(ClaimTypes.Name, user.UserName!),
+        new Claim(ClaimTypes.Role, String.Join(",", userRoles)),
+        new Claim("TokenVersion", user.TokenVersion.ToString()) // ← هنا النسخة المحدثة الصح!
+    };
+
+            // 4. توليد Access Token جديد و Refresh Token جديد (Rotation)
+            var newAccessToken = _tokenService.GenerateAccessToken(claims);
+            var newRefreshToken = _tokenService.GenerateRefreshToken();
+
+            user.RefreshToken = newRefreshToken;
+            // user.RefreshTokenExpiryTime = ... (لو حابب تحدث وقت الانتهاء للـ Refresh كمان)
+
+            await _userManager.UpdateAsync(user);
+
+            return Ok(new
+            {
+                accessToken = newAccessToken,
+                ValidTo = "30min",
+                refreshToken = newRefreshToken,
+                refreshTokenExpiration = "7 day"
+            });
+        }
+
+        [HttpPost, Authorize]
+        [Route("revoke")]
+
+
+        // api for revoking the refresh token (nake it expired)
+        public async Task<IActionResult> Revoke()
+        {
+            var username = User.Identity.Name;
+            var user = _userManager.Users.FirstOrDefault(u => u.UserName == username);
+            if (user == null) return BadRequest();
+            user.TokenVersion += 1;
+            user.RefreshToken = null;
+            await _userManager.UpdateAsync(user);
+            return NoContent();
+        }
         [HttpPost("ResendEmailConfirmation")]
         public async Task<IActionResult> ResendEmailConfirmation(ResendEmailConfirmationRequest resendEmailConfirmationRequest)
         {

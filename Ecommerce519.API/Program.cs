@@ -1,5 +1,6 @@
 using ECommerce.Configurations;
 using Ecommerce519.API.DataAccess;
+using Ecommerce519.API.Services;
 using Ecommerce519.API.Utitlies;
 using Ecommerce519.API.Utitlies.DBInitilizer;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -10,6 +11,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Stripe;
+using System.Security.Claims;
 using System.Text;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 var builder = WebApplication.CreateBuilder(args);
@@ -50,6 +52,10 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(option =>
    .AddEntityFrameworkStores<ApplicationDbContext>()
    .AddDefaultTokenProviders();
 
+builder.Services.AddTransient<ITokenService, Ecommerce519.API.Services.TokenService>();
+
+
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Identity/Account/Login"; // Default login path
@@ -78,6 +84,32 @@ AddJwtBearer(config => {
         ValidIssuer = "https://localhost:7263",
         ValidAudience = "https://localhost:7263",
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("4BB86D85AE74ABD1D96DB199A2D894BB86D85AE74ABD1D96DB199A2D89"))
+    };
+    // هنا بنضيف الـ TokenVersion في الـ Claims بتاعة التوكن
+    config.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async context =>
+        {
+            var userManager = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+
+            // هات الـ userId و الـ TokenVersion من الـ Claims بتاعة التوكن اللي مبعوت
+            var userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var tokenVersionClaim = context.Principal?.FindFirst("TokenVersion")?.Value;
+
+            if (userId == null || tokenVersionClaim == null)
+            {
+                context.Fail("Unauthorized");
+                return;
+            }
+
+            var user = await userManager.FindByIdAsync(userId);
+
+            // لو اليوزر مش موجود أو الـ TokenVersion اتغيرت عن اللي في التوكن (يعني حصل Revoke)
+            if (user == null || user.TokenVersion.ToString() != tokenVersionClaim)
+            {
+                context.Fail("Token has been revoked or invalidated.");
+            }
+        }
     };
 });
 builder.Services.AddAuthentication(option =>
