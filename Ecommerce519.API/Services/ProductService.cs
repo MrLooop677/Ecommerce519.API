@@ -1,6 +1,8 @@
 ﻿using Ecommerce519.API.Dtos.Response;
 using Ecommerce519.API.ViewModel;
 using Mapster;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Ecommerce519.API.Services
 {
@@ -71,6 +73,32 @@ namespace Ecommerce519.API.Services
             return (totalPages, page, productResponses);
         }
 
+        public async Task<ProductDetailsResponse?> GetProduct(int id, CancellationToken cancellationToken)
+        {
+            var selectedproduct = await _productRepository.GetOneAsync(
+                includes: [p => p.Category, p => p.Brand, p => p.productSubImages, p => p.ProductColors],
+                expression: p => p.Id == id,
+                cancellationToken: cancellationToken
+            );
 
+            if (selectedproduct is null)
+            {
+                return null;
+            }
+
+            var relatedProductsQuery = await _productRepository.GetAsync(
+         e => e.CategoryId==selectedproduct.CategoryId&& e.Id != selectedproduct.Id,
+         includes: [e => e.Category],
+         cancellationToken: cancellationToken
+     );
+
+            var limitedRelated = relatedProductsQuery.Skip(0).Take(4).ToList();
+
+            return new ProductDetailsResponse
+            {
+                Product = selectedproduct.Adapt<ProductResponse>(),
+                RelatedProducts = limitedRelated.Adapt<ProductResponse[]>()
+            };
+        }
     }
 }

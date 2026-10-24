@@ -39,5 +39,25 @@ namespace Ecommerce519.API.Areas.customer
             });
         }
 
+
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetProduct(int id, CancellationToken cancellationToken)
+        {
+            var selectedproduct = await _productService.GetProduct(id, cancellationToken);
+            if (selectedproduct == null)
+            {
+                return NotFound(new
+                {
+                    msg = "Product not found"
+                });
+            }
+
+            return Ok(new
+            {
+               Product= selectedproduct.Product,
+                RelatedProducts = selectedproduct.RelatedProducts
+
+            });
+        }
     }
 }
