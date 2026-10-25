@@ -31,11 +31,13 @@ builder.Services.AddDbContext<ApplicationDbContext>(option =>
     option.UseSqlServer(connectionString);
 });
 
+
 builder.Services.AddScoped<IProductService, Ecommerce519.API.Services.ProductService>();
+builder.Services.AddScoped<ICartService, Ecommerce519.API.Services.CartService>();
 builder.Services.AddScoped<IRepository<Brand>, Repository<Brand>>();
 builder.Services.AddScoped<IRepository<Category>, Repository<Category>>();
 builder.Services.AddScoped<IRepository<Ecommerce519.API.Models.Product>, Repository<Ecommerce519.API.Models.Product>>();
-builder.Services.AddScoped<IRepository<ProductSubImage>, Repository<ProductSubImage>>();
+builder.Services.AddScoped<IRepository<ProductSubImg>, Repository<ProductSubImg>>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IProductColorRepository, ProductColorRepository>();
 builder.Services.AddScoped<IRepository<ApplicationUserOTP>, Repository<ApplicationUserOTP>>();
