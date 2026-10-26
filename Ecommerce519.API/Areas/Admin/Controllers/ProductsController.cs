@@ -98,7 +98,7 @@ namespace Ecommerce519.API.Areas.Admin.Controllers
 
         public async Task<IActionResult> CreateProduct(CreateProductRequest createProductRequest, CancellationToken cancellationToken)
         {
-            var product = createProductRequest.Adapt<Product>();
+            var product = createProductRequest.Adapt<product>();
             var transaction = _context.Database.BeginTransaction();
             try
             {

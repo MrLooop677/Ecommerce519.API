@@ -14,7 +14,7 @@ namespace Ecommerce519.API.DataAccess
 
         public DbSet<Brand> Brands { get; set; }
         public DbSet<Category> Categories { get; set; }
-        public DbSet<Product> Products { get; set; }
+        public DbSet<product> Products { get; set; }
         public DbSet<ProductColor> ProductColors { get; set; }
         public DbSet<ProductSubImage> ProductSubImages { get; set; }
         public DbSet<ApplicationUserOTP> ApplicationUserOTPs { get; set; }

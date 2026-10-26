@@ -9,10 +9,10 @@ namespace Ecommerce519.API.Areas.Admin.Controllers
     [ApiController]
     public class PromotionController : ControllerBase
     {
-        private readonly IRepository<Product> _productRepository;
+        private readonly IRepository<product> _productRepository;
         private readonly IRepository<Promotion> _promotionRepository;
 
-        public PromotionController( IRepository<Product> productRepository,IRepository<Promotion> promotionRepository )
+        public PromotionController( IRepository<product> productRepository,IRepository<Promotion> promotionRepository )
         {
             _productRepository = productRepository;
             _promotionRepository = promotionRepository;

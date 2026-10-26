@@ -2,6 +2,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Stripe.Checkout;
 using Microsoft.AspNetCore.Http;
+using Mapster;
+using Ecommerce519.API.Dtos.Response;
 
 
 namespace Ecommerce519.API.Services
@@ -11,9 +13,9 @@ namespace Ecommerce519.API.Services
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IRepository<Cart> _cartRepository;
         private readonly IRepository<Promotion> _promotionRepository;
-        private readonly IRepository<Product> _productRepository;
+        private readonly IRepository<product> _productRepository;
 
-        public CartService(UserManager<ApplicationUser> userManager, IRepository<Cart> cartRepository, IRepository<Promotion> promotionRepository, IRepository<Product> productRepository)
+        public CartService(UserManager<ApplicationUser> userManager, IRepository<Cart> cartRepository, IRepository<Promotion> promotionRepository, IRepository<product> productRepository)
         {
             _userManager = userManager;
             _cartRepository = cartRepository;
@@ -98,7 +100,52 @@ namespace Ecommerce519.API.Services
         }
 
 
+        public async Task<Cart?> IncreamentProduct(string userId, int productId, CancellationToken cancellationToken)
+        {
+            var cartItem = await _cartRepository.GetOneAsync(
+                expression: e => e.ProductId == productId && e.ApplicationUserId == userId,
+                includes: [e => e.Product], // لو حابب ترجع تفاصيل المنتج معاه
+                cancellationToken: cancellationToken
+            );
+
+            if (cartItem == null) return null;
+
+            cartItem.Count++;
+            await _cartRepository.CommitAsync(cancellationToken);
+
+            return cartItem;
+        }
+
+        public async Task<Cart?> DecreamentProduct(string userId, int productId, CancellationToken cancellationToken)
+        {
+           
+            var cartItem = await _cartRepository.GetOneAsync(e => e.ProductId == productId && e.ApplicationUserId == userId);
+            if (cartItem == null) return null;
 
 
+            if (cartItem.Count <= 1)
+                _cartRepository.Delete(cartItem);
+
+            else
+                cartItem.Count--;
+            await _cartRepository.CommitAsync(cancellationToken);
+            return cartItem;
+        }
+
+        public async Task<bool> DeleteCartItemAsync(string userId, int productId, CancellationToken cancellationToken)
+        {
+            var cartItem = await _cartRepository.GetOneAsync(
+                expression: e => e.ProductId == productId && e.ApplicationUserId == userId,
+                cancellationToken: cancellationToken
+            );
+
+            if (cartItem == null)
+                return false;
+
+            _cartRepository.Delete(cartItem);
+            await _cartRepository.CommitAsync(cancellationToken);
+
+            return true;
+        }
     }
 }

@@ -7,7 +7,7 @@ namespace Ecommerce519.API.Models
         public int Id { get; set; }
         public int ProductId { get; set; }
         [ValidateNever]
-        public Product Product { get; set; }
+        public product Product { get; set; }
 
         //public string ApplicationUserId { get; set; }
         //public ApplicationUser ApplicationUser { get; set; }

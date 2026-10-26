@@ -2,8 +2,8 @@
 
 namespace Ecommerce519.API.Repositories.IRepositories
 {
-    public interface IProductRepository : IRepository<Product>
+    public interface IProductRepository : IRepository<product>
     {
-        Task AddRangeAsync(IEnumerable<Product> products, CancellationToken cancellationToken = default);
+        Task AddRangeAsync(IEnumerable<product> products, CancellationToken cancellationToken = default);
     }
 }

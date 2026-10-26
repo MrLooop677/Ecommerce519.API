@@ -12,10 +12,10 @@ namespace Ecommerce519.API.Areas.customer
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IRepository<Cart> _cartRepository;
         private readonly IRepository<Promotion> _promotionRepository;
-        private readonly IRepository<Product> _productRepository;
+        private readonly IRepository<product> _productRepository;
         private readonly ICartService _cartService;
 
-        public CartController(UserManager<ApplicationUser> userManager, IRepository<Cart> cartRepository, IRepository<Promotion> promotionRepository, IRepository<Product> productRepository, ICartService cartService)
+        public CartController(UserManager<ApplicationUser> userManager, IRepository<Cart> cartRepository, IRepository<Promotion> promotionRepository, IRepository<product> productRepository, ICartService cartService)
         {
             _userManager = userManager;
             _cartRepository = cartRepository;
@@ -33,7 +33,7 @@ namespace Ecommerce519.API.Areas.customer
             if (user is null)
                 return NotFound();
 
-            var (cart, error) = await _cartService.GetUserCartAsync(user.Id,code, cancellationToken);
+            var (cart, error) = await _cartService.GetUserCartAsync(user.Id, code, cancellationToken);
 
             if (error is not null)
             {
@@ -69,5 +69,49 @@ namespace Ecommerce519.API.Areas.customer
                 cartItem = cartItem
             });
         }
+        
+
+
+     public async Task<IActionResult> IncreamentProduct(int productId, CancellationToken cancellationToken)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user is null)
+                return NotFound();
+            var updatedCart = await _cartService.IncreamentProduct(user.Id, productId, cancellationToken);
+            if (updatedCart == null) return NotFound();
+
+            return Ok(new {
+                msg = "Product quantity incremented successfully",
+                cartItem = updatedCart
+            });
         }
+
+         public async Task<IActionResult> DecreamentProduct(int productId, CancellationToken cancellationToken)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user is null)
+                return NotFound();
+            var updatedCart = await _cartService.DecreamentProduct(user.Id, productId, cancellationToken);
+            if (updatedCart == null) return NotFound();
+            return Ok(new {
+                msg = "Product quantity decremented successfully",
+                cartItem = updatedCart
+            });
+        }
+
+        [HttpDelete("remove/{productId}")]
+        public async Task<IActionResult> DeleteProduct(int productId, CancellationToken cancellationToken)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user is null)
+                return Unauthorized(new { msg = "User not found" });
+
+            var isDeleted = await _cartService.DeleteCartItemAsync(user.Id, productId, cancellationToken);
+
+            if (!isDeleted)
+                return NotFound(new { msg = "Product not found in cart" });
+
+            return Ok(new { msg = "Product removed from cart successfully" });
+        }
+    } 
 }

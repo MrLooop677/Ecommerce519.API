@@ -2,7 +2,7 @@
 
 namespace Ecommerce519.API.Repositories
 {
-    public class ProductRepository : Repository<Product>, IProductRepository
+    public class ProductRepository : Repository<product>, IProductRepository
     {
         private ApplicationDbContext _context;// = new();
 
@@ -11,7 +11,7 @@ namespace Ecommerce519.API.Repositories
             _context = context;
         }
 
-        public async Task AddRangeAsync(IEnumerable<Product> products, CancellationToken cancellationToken = default)
+        public async Task AddRangeAsync(IEnumerable<product> products, CancellationToken cancellationToken = default)
         {
             await _context.AddRangeAsync(products, cancellationToken);
         }

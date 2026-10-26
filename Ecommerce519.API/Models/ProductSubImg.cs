@@ -7,7 +7,7 @@ namespace Ecommerce519.API.Models
     public class ProductSubImg
     {
         public int ProductId { get; set; }
-        public Product Product { get; set; } = null!;
+        public product Product { get; set; } = null!;
         public string Img { get; set; } = string.Empty;
    
     }
