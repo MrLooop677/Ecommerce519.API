@@ -6,9 +6,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Ecommerce519.API.Areas.customer
 {
+    [Area("customer")]
     [Route("api/[controller]")]
     [ApiController]
-    [Area("customer")]
     [Authorize]
     public class ValuesController : ControllerBase
     {

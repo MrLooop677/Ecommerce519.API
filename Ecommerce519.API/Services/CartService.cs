@@ -147,5 +147,53 @@ namespace Ecommerce519.API.Services
 
             return true;
         }
+
+        public async Task<string?> CreateStripeCheckoutSessionAsync(string userId, string scheme, string host, CancellationToken cancellationToken)
+        {
+            var cartItems = await _cartRepository.GetAsync(
+                c => c.ApplicationUserId == userId,
+                includes: [c => c.Product],
+                cancellationToken: cancellationToken
+            );
+
+            if (!cartItems.Any())
+                return null;
+
+            var options = new SessionCreateOptions
+            {
+                AllowedPaymentMethodTypes = new List<string> { "card" },
+                LineItems = new List<SessionLineItemOptions>(),
+                Mode = "payment",
+                SuccessUrl = $"{scheme}://{host}/customer/checkout/success",
+                CancelUrl = $"{scheme}://{host}/customer/checkout/cancel",
+            };
+
+            foreach (var item in cartItems)
+            {
+                options.LineItems.Add(
+                    new SessionLineItemOptions
+                    {
+                        PriceData = new SessionLineItemPriceDataOptions
+                        {
+                            Currency = "egp",
+                            ProductData = new SessionLineItemPriceDataProductDataOptions
+                            {
+                                Name = item.Product.Name,
+                                Description = item.Product.Description ?? "No description",
+                            },
+                            UnitAmount = (long)(item.Price * 100), // ضرب في 100 لإن Stripe بيتعامل بالقروش
+                        },
+                        Quantity = item.Count, // تأكد من حالة الحرف C (Count أو count)
+                    }
+                );
+            }
+
+            var service = new SessionService();
+            // استخدام النسخة غير المتزامنة CreateAsync من Stripe لعدم عمل Block للـ Thread
+            var session = await service.CreateAsync(options, cancellationToken: cancellationToken);
+
+            return session.Url; // إرجاع رابط الدفع الخاص بـ Stripe
+        }
+
     }
 }

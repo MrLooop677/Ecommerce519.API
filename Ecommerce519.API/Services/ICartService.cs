@@ -10,5 +10,6 @@ namespace Ecommerce519.API.Services
         Task<Cart?> IncreamentProduct(string userId, int productId, CancellationToken cancellationToken);
         Task<Cart?> DecreamentProduct(string userId, int productId, CancellationToken cancellationToken);
         Task<bool> DeleteCartItemAsync(string userId, int productId, CancellationToken cancellationToken);
+        Task<string?> CreateStripeCheckoutSessionAsync(string userId, string scheme, string host, CancellationToken cancellationToken);
     }
 }
