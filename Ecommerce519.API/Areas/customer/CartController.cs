@@ -33,7 +33,7 @@ namespace Ecommerce519.API.Areas.customer
         public async Task<IActionResult> getCart(string code,
      CancellationToken cancellationToken)
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier).Value;
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (userId is null) return NotFound();
             var user = await _userManager.FindByIdAsync(userId);
 
@@ -59,8 +59,9 @@ namespace Ecommerce519.API.Areas.customer
         [HttpPost("addToCart")]
         public async Task<IActionResult> AddToCart(int count, int productId, CancellationToken cancellationToken)
         {
-            var user = await _userManager.GetUserAsync(User);
-
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (userId is null) return NotFound();
+            var user = await _userManager.FindByIdAsync(userId);
             if (user is null)
                 return NotFound();
             var cartItem = await _cartService.AddToCartAsync(user.Id, count, productId, cancellationToken);
@@ -79,8 +80,9 @@ namespace Ecommerce519.API.Areas.customer
         [HttpPut("increment/{productId}")]
          public async Task<IActionResult> IncreamentProduct(int productId, CancellationToken cancellationToken)
         {
-            var user = await _userManager.GetUserAsync(User);
-            if (user is null)
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (userId is null) return NotFound();
+            var user = await _userManager.FindByIdAsync(userId); if (user is null)
                 return NotFound();
             var updatedCart = await _cartService.IncreamentProduct(user.Id, productId, cancellationToken);
             if (updatedCart == null) return NotFound();
@@ -93,8 +95,9 @@ namespace Ecommerce519.API.Areas.customer
         [HttpPut("decrement/{productId}")]
          public async Task<IActionResult> DecreamentProduct(int productId, CancellationToken cancellationToken)
         {
-            var user = await _userManager.GetUserAsync(User);
-            if (user is null)
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (userId is null) return NotFound();
+            var user = await _userManager.FindByIdAsync(userId); if (user is null)
                 return NotFound();
             var updatedCart = await _cartService.DecreamentProduct(user.Id, productId, cancellationToken);
             if (updatedCart == null) return NotFound();
@@ -107,8 +110,9 @@ namespace Ecommerce519.API.Areas.customer
         [HttpDelete("remove/{productId}")]
         public async Task<IActionResult> DeleteProduct(int productId, CancellationToken cancellationToken)
         {
-            var user = await _userManager.GetUserAsync(User);
-            if (user is null)
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (userId is null) return NotFound();
+            var user = await _userManager.FindByIdAsync(userId); if (user is null)
                 return Unauthorized(new { msg = "User not found" });
 
             var isDeleted = await _cartService.DeleteCartItemAsync(user.Id, productId, cancellationToken);
@@ -121,8 +125,9 @@ namespace Ecommerce519.API.Areas.customer
         [HttpPost("pay")]
         public async Task<IActionResult> Pay(CancellationToken cancellationToken)
         {
-            var user = await _userManager.GetUserAsync(User);
-            if (user is null)
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (userId is null) return NotFound();
+            var user = await _userManager.FindByIdAsync(userId); if (user is null)
                 return Unauthorized(new { msg = "User not found" });
 
             var checkoutUrl = await _cartService.CreateStripeCheckoutSessionAsync(

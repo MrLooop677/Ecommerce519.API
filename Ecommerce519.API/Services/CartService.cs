@@ -8,31 +8,36 @@ using Ecommerce519.API.Dtos.Response;
 
 namespace Ecommerce519.API.Services
 {
-    public class CartService: ICartService
+    public class CartService : ICartService
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IRepository<Cart> _cartRepository;
         private readonly IRepository<Promotion> _promotionRepository;
         private readonly IRepository<product> _productRepository;
+        private readonly IRepository<Order> _orderRepository;
+        private readonly IOrderItemRepository _orderItemRepository;
 
-        public CartService(UserManager<ApplicationUser> userManager, IRepository<Cart> cartRepository, IRepository<Promotion> promotionRepository, IRepository<product> productRepository)
+        public CartService(UserManager<ApplicationUser> userManager, IRepository<Cart> cartRepository, IRepository<Promotion> promotionRepository, IRepository<product> productRepository, IRepository<Order> orderRepository, IOrderItemRepository   orderItemRepository)
         {
             _userManager = userManager;
             _cartRepository = cartRepository;
             _promotionRepository = promotionRepository;
             _productRepository = productRepository;
+            _orderRepository = orderRepository;
+            _orderItemRepository = orderItemRepository;
         }
 
-        public async Task<(IEnumerable<Cart> Cart, ErrorModelResponse Error)> GetUserCartAsync(string userId,string code, CancellationToken cancellationToken)
+        public async Task<(IEnumerable<Cart> Cart, ErrorModelResponse Error)> GetUserCartAsync(string userId, string code, CancellationToken cancellationToken)
         {
 
-            ErrorModelResponse errorModelResponse=new ErrorModelResponse() ;
+            ErrorModelResponse errorModelResponse = new ErrorModelResponse();
             var cart = await _cartRepository.GetAsync(
                 e => e.ApplicationUserId == userId,
-                includes: [e => e.Product],cancellationToken: cancellationToken);
+                includes: [e => e.Product], cancellationToken: cancellationToken);
 
 
-            if (!string.IsNullOrWhiteSpace(code)) {
+            if (!string.IsNullOrWhiteSpace(code))
+            {
 
                 var promotion = await _promotionRepository.GetOneAsync(e => e.Code == code && e.IsValid);
 
@@ -45,8 +50,10 @@ namespace Ecommerce519.API.Services
 
                     await _cartRepository.CommitAsync();
                 }
-                else {
-                    errorModelResponse = new() {
+                else
+                {
+                    errorModelResponse = new()
+                    {
 
                         Code = "InvalidPromotionCode",
                         Description = "The promotion code is invalid or has expired.",
@@ -118,7 +125,7 @@ namespace Ecommerce519.API.Services
 
         public async Task<Cart?> DecreamentProduct(string userId, int productId, CancellationToken cancellationToken)
         {
-           
+
             var cartItem = await _cartRepository.GetOneAsync(e => e.ProductId == productId && e.ApplicationUserId == userId);
             if (cartItem == null) return null;
 
@@ -159,13 +166,22 @@ namespace Ecommerce519.API.Services
             if (!cartItems.Any())
                 return null;
 
+            var order = await _orderRepository.AddAsync(new()
+            {
+                TotalPrice = cartItems.Sum(c => c.Price * c.Count),
+                ApplicationUserId = userId,
+                Status = OrderStatus.Pending,
+                SessionId = "TEMP_SESSION_ID"
+            });
+            await _orderRepository.CommitAsync(cancellationToken);
+
             var options = new SessionCreateOptions
             {
                 AllowedPaymentMethodTypes = new List<string> { "card" },
                 LineItems = new List<SessionLineItemOptions>(),
                 Mode = "payment",
-                SuccessUrl = $"{scheme}://{host}/customer/checkout/success",
-                CancelUrl = $"{scheme}://{host}/customer/checkout/cancel",
+                SuccessUrl = $"{scheme}://{host}/api/customer/checkout/success?orderId={order.Id}",
+                CancelUrl = $"{scheme}://{host}/api/customer/checkout/cancel?orderId={order.Id}",
             };
 
             foreach (var item in cartItems)
@@ -192,6 +208,9 @@ namespace Ecommerce519.API.Services
             // استخدام النسخة غير المتزامنة CreateAsync من Stripe لعدم عمل Block للـ Thread
             var session = await service.CreateAsync(options, cancellationToken: cancellationToken);
 
+            order.SessionId = session.Id;
+
+            await _orderRepository.CommitAsync(cancellationToken);
             return session.Url; // إرجاع رابط الدفع الخاص بـ Stripe
         }
 
