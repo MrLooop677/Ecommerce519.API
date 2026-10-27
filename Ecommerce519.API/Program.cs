@@ -30,8 +30,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(option =>
 
     option.UseSqlServer(connectionString);
 });
-
-
+builder.Services.AddSignalR();
 builder.Services.AddScoped<IProductService, Ecommerce519.API.Services.ProductService>();
 builder.Services.AddScoped<ICartService, Ecommerce519.API.Services.CartService>();
 builder.Services.AddScoped<IRepository<Brand>, Repository<Brand>>();
@@ -140,6 +139,21 @@ builder.Services.AddAuthentication(option =>
     option.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
     option.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
 });
+
+//add who can access on cors
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy
+                 //if specify special domains
+                //.WithOrigins()
+                .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials()
+              .SetIsOriginAllowed(origin => true); // للسماح لأي مصدر بالاتصال أثناء التطوير
+    });
+});
 var app = builder.Build();
 var scope = app.Services.CreateScope();
 var service = scope.ServiceProvider.GetService<IDBInitializer>();
@@ -158,7 +172,8 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRequestLocalization(app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>().Value);
-
+app.UseCors("AllowAll");
+app.MapHub<ChatHub>("/chatHub");
 app.MapControllers();
 
 app.Run();

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SignalR Modern Chat Card</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        /* تنسيق كارت الشات العام */
+        .chat-card {
+            background: #ffffff;
+            width: 380px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: #0084ff;
+            color: white;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .chat-body {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* صندوق الرسائل */
+        #chatBox {
+            border: 1px solid #e4e6eb;
+            border-radius: 8px;
+            padding: 10px;
+            height: 250px;
+            overflow-y: auto;
+            background: #fdfdfd;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* تصميم رسائل الشات (Bubble style) */
+        .message-item {
+            background: #e4e6eb;
+            padding: 8px 12px;
+            border-radius: 8px;
+            max-width: 80%;
+            word-break: break-word;
+            font-size: 14px;
+            align-self: flex-start;
+        }
+
+        /* تنسيق شكل رسالتك أنت */
+        .message-item.my-message {
+            background: #0084ff;
+            color: white;
+            align-self: flex-end;
+        }
+
+        /* حقول الإدخال والأزرار */
+        .chat-footer {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccd0d5;
+            border-radius: 6px;
+            outline: none;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+
+        input:focus {
+            border-color: #0084ff;
+        }
+
+        button {
+            background: #0084ff;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #006dd9;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="chat-card">
+        <div class="chat-header">SignalR Live Chat</div>
+        
+        <div class="chat-body">
+            <!-- صندوق الرسائل -->
+            <div id="chatBox"></div>
+
+            <div class="chat-footer">
+                <!-- حقل اسم المستخدم -->
+                <input id="userInput" placeholder="Your name..." />
+                <!-- حقل الرسالة -->
+                <input id="messageInput" placeholder="Type a message..." />
+                <!-- زر الإرسال -->
+                <button id="sendButton">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- استدعاء مكتبة SignalR من خلال CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+
+    <script>
+        let connection = null;
+        const currentUserNameInput = document.getElementById("userInput");
+
+        // إنشاء الاتصال بالـ Hub
+        const connect = new signalR.HubConnectionBuilder()
+            .withUrl("https://localhost:7263/chatHub", {
+                transport: signalR.HttpTransportType.WebSockets
+            })
+            .build();
+
+        // 2. استقبال الرسائل وإضافتها مع تمييز رسائل الطرف الآخر
+        connect.on("ReceiveMessage", function (user, message) {
+            const chatBox = document.getElementById("chatBox");
+            const myName = currentUserNameInput.value.trim();
+            
+            const messageElement = document.createElement("div");
+            messageElement.className = "message-item";
+            
+            // لو الرسالة جاية منك وفي نفس الوقت اتعرضت من السيرفر، نتجنب تكرارها، أو نظهرها كرسالة واردة من شخص آخر
+            if (user === myName) {
+                return; // تم عرضها مسبقاً محلياً وقت الإرسال لتجنب التكرار
+            }
+
+            messageElement.innerText = `${user}: ${message}`;
+            chatBox.appendChild(messageElement);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        });
+
+        // 3. بدء الاتصال
+        connect.start()
+            .then(function () {
+                console.log("Connected to SignalR");
+                connection = connect;
+            })
+            .catch(function (err) {
+                console.error("Connection failed: ", err);
+            });
+
+        // 4. زر الإرسال (SendMessage)
+        document.getElementById("sendButton").addEventListener("click", async function () {
+            const user = currentUserNameInput.value.trim();
+            const message = document.getElementById("messageInput").value.trim();
+
+            if (connection && user && message) {
+                try {
+                    await connection.invoke("SendMessage", user, message);
+
+                    // عرض رسالتك أنت محلياً بتصميم مميز (My Message)
+                    const chatBox = document.getElementById("chatBox");
+                    const messageElement = document.createElement("div");
+                    messageElement.className = "message-item my-message";
+                    messageElement.innerText = `You: ${message}`;
+                    
+                    chatBox.appendChild(messageElement);
+                    chatBox.scrollTop = chatBox.scrollHeight;
+
+                    document.getElementById("messageInput").value = ""; // تفريغ حقل الرسالة
+                } catch (err) {
+                    console.error("Send failed: ", err);
+                }
+            }
+        });
+    </script>
+
+</body>
+
+</html>
