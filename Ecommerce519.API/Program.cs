@@ -1,4 +1,5 @@
 using ECommerce.Configurations;
+using Ecommerce519.API.Services;
 using Ecommerce519.API.Utitlies.DBInitilizer;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -7,12 +8,12 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using QuestPDF.Infrastructure;
 using Scalar.AspNetCore;
 using Stripe;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text;
-using Ecommerce519.API.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 
@@ -154,6 +155,9 @@ builder.Services.AddCors(options =>
               .SetIsOriginAllowed(origin => true); // للسماح لأي مصدر بالاتصال أثناء التطوير
     });
 });
+// licinse for questpdf(generate reports
+QuestPDF.Settings.UseSystemFonts = true; // تفعيل استخدام خطوط النظام (زي Arial وغيرها))
+QuestPDF.Settings.License = LicenseType.Community; // لو للاستخدام المجاني / التعليمي
 var app = builder.Build();
 var scope = app.Services.CreateScope();
 var service = scope.ServiceProvider.GetService<IDBInitializer>();

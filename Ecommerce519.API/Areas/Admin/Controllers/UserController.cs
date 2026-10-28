@@ -1,7 +1,9 @@
-﻿using Mapster;
+﻿using Ecommerce519.API.Reports;
+using Mapster;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using QuestPDF.Fluent;
 
 namespace Ecommerce519.API.Areas.Admin.Controllers
 {
@@ -54,5 +56,25 @@ namespace Ecommerce519.API.Areas.Admin.Controllers
 
         }
 
+        [HttpGet("users-pdf")]
+        public async Task<IActionResult> DownloadUsersReport()
+        {
+            // 1. جلب البيانات من الداتابيس
+            var users = _userManager.Users.Select(u => new UserReportModel
+            {
+                Name = u.UserName ?? "N/A",
+                Email = u.Email ?? "N/A",
+                Role = "Customer" // أو جلب الـ Roles الفعلية
+            }).ToList();
+
+            // 2. إنشاء كائن الـ Report وتمرير البيانات إليه
+            var document = new SampleReport(users);
+
+            // 3. تحويله إلى مصفوفة Bytes
+            byte[] pdfBytes = document.GeneratePdf();
+
+            // 4. إرجاع الملف للنزول المباشر (Download)
+            return File(pdfBytes, "application/pdf", "UsersReport.pdf");
+        }
     }
 }
